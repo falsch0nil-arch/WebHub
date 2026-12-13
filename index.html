@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프로젝트 허브</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #13151b;
+    --surface: #1b1e26;
+    --surface-hover: #212531;
+    --line: #2b303c;
+    --text: #e9ebf1;
+    --muted: #8d94a6;
+    --accent: #9db8ff;
+    --font: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: clamp(40px, 9vw, 96px) clamp(20px, 5vw, 40px) 64px;
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: clamp(28px, 5vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .sub { margin: 0 0 32px; color: var(--muted); font-size: 15px; }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  .tab {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .tab:hover { color: var(--text); border-color: #444b5c; }
+  .tab[aria-pressed="true"] {
+    color: #0f1219;
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .tab:focus-visible, .card:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    display: flex;
+    align-items: center;
+    min-height: 84px;
+    padding: 20px 22px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    word-break: keep-all;
+    transition: background .15s, border-color .15s, transform .15s;
+  }
+  .card:hover {
+    background: var(--surface-hover);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .empty { color: var(--muted); padding: 24px 0; }
+
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: 1fr; }
+    .card { min-height: 68px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    .card:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>프로젝트 허브</h1>
+    <p class="sub">바이브 코딩으로 만든 사이트 모음</p>
+    <nav class="tabs" id="tabs" aria-label="장르 필터"></nav>
+    <section class="grid" id="grid" aria-live="polite"></section>
+  </main>
+
+  <script src="projects.js"></script>
+  <script>
+    const ALL = "전체";
+    const tabsEl = document.getElementById("tabs");
+    const gridEl = document.getElementById("grid");
+
+    if (!Array.isArray(window.PROJECTS)) {
+      const p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "projects.js를 불러오지 못했습니다. index.html과 projects.js가 같은 폴더에 있는지 확인해 주세요.";
+      gridEl.replaceChildren(p);
+      throw new Error("projects.js not loaded");
+    }
+    const PROJECTS = window.PROJECTS;
+
+    // 장르는 데이터에 처음 등장한 순서대로 자동 수집
+    const genres = [ALL, ...new Set(PROJECTS.map(p => p.genre))];
+    let current = ALL;
+
+    function renderTabs() {
+      tabsEl.replaceChildren(...genres.map(g => {
+        const b = document.createElement("button");
+        b.className = "tab";
+        b.type = "button";
+        b.textContent = g;
+        b.setAttribute("aria-pressed", String(g === current));
+        b.addEventListener("click", () => { current = g; renderTabs(); renderGrid(); });
+        return b;
+      }));
+    }
+
+    function renderGrid() {
+      const list = current === ALL ? PROJECTS : PROJECTS.filter(p => p.genre === current);
+      if (!list.length) {
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = "등록된 프로젝트가 없습니다.";
+        gridEl.replaceChildren(p);
+        return;
+      }
+      gridEl.replaceChildren(...list.map(p => {
+        const a = document.createElement("a");
+        a.className = "card";
+        a.href = p.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = p.title;
+        return a;
+      }));
+    }
+
+    renderTabs();
+    renderGrid();
+  </script>
+</body>
+</html>
